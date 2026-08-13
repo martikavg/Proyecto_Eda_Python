@@ -13,8 +13,8 @@ Las campañas de marketing directo basadas en llamadas telefónicas generan un a
 ### Técnicas y enfoques utilizados
 * **Integración y Limpieza de Datos:** Unificación de datasets multifuente (`.csv` y `.xlsx` multihoja), tratamiento de valores ausentes (`unknown`/`NaN`), homologación de tipos de datos e imputación basada en la lógica de negocio.
 * **Análisis Estadístico Descriptivo:** Univariado, bivariado y multivariado mediante medidas de tendencia central, dispersión, frecuencias relativas y tasas de conversión.
-* **Evaluación de Colinealidad:** Análisis de correlación de Pearson con matriz triangular para detectar redundancias entre variables numéricas.
 * **Visualización de Datos:** Generación de histogramas, diagramas de caja (Boxplots), gráficos de barras agrupados y mapas de calor (Heatmaps) con Seaborn y Matplotlib.
+* **Evaluación de Colinealidad:** Análisis de correlación de Pearson con matriz triangular para detectar redundancias entre variables numéricas.
 * **Feature Engineering Inicial:** Creación de variables sintéticas y derivadas (`Customer_tenure_year`, `age_group`, `euribor_nivel`).
 
 ## 📖 Diccionario de Datos del Dataset Procesado (bank_marketing_cleaned.csv)
@@ -131,45 +131,138 @@ pip install -r requirements.txt
 
 ## 📝 Informe Explicativo del Proyecto y Principales Hallazgos
 
-### Módulo A: Transformación, Limpieza e Integración de Datos
-El proyecto requirió la unificación de dos fuentes de datos complejas (`.csv` y un `.xlsx` de 3 hojas independientes) mediante un proceso de **Merge** optimizado utilizando la variable común `ID`. Tras la consolidación, se resolvieron problemas críticos de calidad de datos:
+### 01: Limpieza, Transformación e Integración de Datos
 
-1. **Tratamiento Específico de Nulos (Criterio Diferenciado):**
+#### A. Unificación de fuentes
+
+El proyecto requirió la unificación de dos fuentes de datos complejas (`.csv` y un `.xlsx` de 3 hojas independientes) mediante un proceso de **Merge** optimizado,  utilizando la clave primaria `ID / id_`. Dataset resultante: `bank_marketing_cleaned.csv`
+
+#### B. Tratamiento de Nulos e Inconsistencias
+   
    * **Variables del Perfil del Cliente (`loan`, `default`, `housing`, `job`, `marital`, `education`):** Los valores vacíos no se eliminaron; se imputaron de forma estandarizada con la etiqueta `"unknown"` para reflejar la incertidumbre del sistema sin inventar información financiera sensible.
+
    * **Variables Temporales (`date` / `Dt_Customer`):** Presentaban formatos de texto mixtos (guiones, barras y meses en español). Se parsearon vectorialmente usando `format='mixed'` y `dayfirst=True`. Al constatar que los nulos en la fecha representaban solo el **0.58%** del dataset, se eliminaron esas filas por tener un impacto estadístico despreciable.
+
    * **Variables Macroeconómicas (`euribor3m` / `cons.price.idx`):** Presentaban un **21.53%** de nulos. Eliminar un quinto de la base habría destruido el modelo. Se aplicó una **imputación avanzada por proximidad mensual**, rellenando los nulos con la **mediana agrupada por el mes y año de la llamada**, preservando la estacionalidad económica de la época.
-2. **Corrección de Localización Decimal (Comas por Puntos):** Los indicadores macroeconómicos y geográficos venían mapeados como texto (`str`) debido al uso de comas decimales europeas. Se sanitizaron masivamente reemplazando las comas por puntos y forzando su tipo de datos a flotantes continuos (`float64`).
-3. **Detección de Coordenadas Artificiales (Ruido Puro):** Al corregir los decimales de `latitude` y `longitude`, el análisis bivariado demostró que formaban una dispersión uniforme similar al confeti, donde los casos de éxito y rechazo se mezclan de forma homogénea en todo el plano. Al concluir que eran datos sintéticos no informativos, **fueron excluidos del modelo** para optimizar la eficiencia algorítmica.
-![Grafico de dispersion de Lalitud y Longitud](images/distribucion_geografica.png)
 
-4. **Decodificación del Marcador Especial 999:** En la variable `pdays`, el valor `999` denotaba conceptualmente que el cliente "Nunca había sido contactado antes". Para evitar distorsionar la escala matemática de los algoritmos, se reemplazó estratégicamente por `-1` y se creó un indicador binario para el análisis visual.
-5. **Estandarización de Variables Binarias:** Las columnas `loan`, `default` y `housing` venían como flotantes con valores `0.0` y `1.0` debido a la presencia previa de nulos. Para lograr una homogeneidad absoluta con la variable objetivo `y`, se convirtieron a cadenas de texto (`str`) con valores `"yes"` y `"no"`.
-6. **Optimización en Python:** Se crearon funciones modularizadas en `src/utils.py` para automatizar agrupamientos, reduciendo redundancia de código y aplicando compresión de listas y funciones `lambda`.
+#### C. Corrección de Localización Decimal (Comas por Puntos)
 
-### Módulo B: Análisis Descriptivo (Estadística de los Atributos)
-Ejecutando agregaciones eficientes con Pandas (`df.describe()`), se caracterizó estadísticamente el comportamiento de las variables numéricas frente al éxito de la campaña (`y`):
+Los indicadores macroeconómicos venían mapeados como texto (`str`) debido al uso de comas decimales europeas. Se sanitizaron masivamente reemplazando las comas por puntos y forzando su tipo de datos a flotantes continuos (`float64`).
+
+#### D. Decodificación del Marcador Especial 999
+
+En la variable `pdays`, el valor `999` denotaba conceptualmente que el cliente "Nunca había sido contactado antes". Para evitar distorsionar la escala matemática de los algoritmos, se reemplazó estratégicamente por `-1` y se creó un indicador binario para el análisis visual.
+
+#### E. Estandarización de Variables Binarias
+
+Las columnas `loan`, `default` y `housing` venían como flotantes con valores `0.0` y `1.0` debido a la presencia previa de nulos. Para lograr una homogeneidad absoluta con la variable objetivo `y`, se convirtieron a cadenas de texto (`str`) con valores `"yes"` y `"no"`.
+
+#### F. Optimización en Python
+
+Se crearon funciones modularizadas en `src/utils.py` para automatizar agrupamientos, reduciendo redundancia de código y aplicando compresión de listas y funciones `lambda`.
+
+### 02: Análisis Exploratorio 
+
+### A. Estadística de los Atributos
+Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente el comportamiento de las variables numéricas frente al éxito de la campaña (`y`):
 
 | Variable / Atributo | Promedio en rechazos (`y = no`) | Promedio en éxito (`y = yes`) | Tipo de Distribución e Impacto |
 | :--- | :---: | :---: | :--- |
-| **`age`** (Edad) | 39.9 años | 40.9 años | Distribución normal homogénea. La edad madura muestra un leve aumento de confianza en plazos fijos. |
-| **`duration`** (Duración llamada) | 220.8 segundos | 553.2 segundos | **Sesgo extremo a la derecha.** El promedio miente; llamadas largas de negociación correlacionan drásticamente con el éxito. |
+| **`age`** (Edad) | 39.64 años | 40.56 años | Distribución normal homogénea. La edad madura muestra un leve aumento de confianza en plazos fijos. |
+| **`duration`** (Duración llamada) | 220.39 segundos | 552.56 segundos | **Sesgo extremo a la derecha.** El promedio miente; llamadas largas de negociación correlacionan drásticamente con el éxito. |
 | **`campaign`** (Contactos actuales) | 2.63 llamadas | 2.05 llamadas | **Relación inversa.** A mayor número de insistencias en el mes, menor es la tasa de aceptación. |
 | **`previous`** (Contactos previos) | 0.13 contactos | 0.50 contactos | **Concentración en cero (96.5%).** El re-contacto comercial multiplica las chances de éxito. |
-| **`euribor3m`** (Tasa de interés) | 3.81% | 2.12% | Indicador continuo uniforme. Los éxitos se concentran en épocas de tasas bajas (búsqueda de refugio seguro). |
-| **`nr.employed`** (Nivel de empleo) | 5,176 empleados | 5,094 empleados | Indicador económico. El optimismo laboral desplaza el capital hacia inversiones de mayor riesgo externas. |
-| **`Kidhome` / `Teenhome`** (Hijos) | 1.01 niños | 1.00 niños | **Comportamiento plano.** Tasas estáticas de conversión en el ~11% en todos los tramos; no aportan valor discriminatorio. |
-| **`NumWebVisitsMonth`** (Visitas) | 16.59 visitas | 16.59 visitas | **Variable no informativa.** La interacción web mensual no altera el comportamiento ante llamadas tradicionales. |
+| **`euribor3m`** (Tasa de interés) | 4.04% | 2.68% | Indicador continuo uniforme. Los éxitos se concentran en épocas de tasas bajas (búsqueda de refugio seguro). |
+| **`nr.employed`** (Nivel de empleo) | 5176 empleados | 5094 empleados | Indicador económico. El optimismo laboral desplaza el capital hacia inversiones de mayor riesgo externas. |
+| **`Kidhome` / `Teenhome`** (Hijos) | 1 niños | 1 niños | **Comportamiento plano.** Tasas estáticas de conversión en el ~11% en todos los tramos; no aportan valor discriminatorio. |
+| **`NumWebVisitsMonth`** (Visitas) | 17 visitas | 17 visitas | **Variable no informativa.** La interacción web mensual no altera el comportamiento ante llamadas tradicionales. |
 
-### Módulo C: Conclusiones Estratégicas y de Negocio (Hallazgos Principales)
-1. **Fijar el Límite de Fatiga Comercial:** El análisis univariado y bivariado demostró que la tasa de conversión se desploma por completo a partir del 3.º o 4.º contacto telefónico durante la misma campaña. El banco gasta miles de recursos operativos persiguiendo registros de 7 a 56 llamadas de forma inútil. Se recomienda establecer políticas rígidas de "fatiga de contacto" a un máximo de 3 llamadas por mes.
-2. **Invertir en la Lealtad Comercial:** El grupo de clientes con historial en campañas previas (`previous > 0`) representa una pequeña minoría en el dataset, pero su probabilidad de conversión duplica y triplica a la de los clientes nuevos. Vale más la pena mantener activa una relación financiera que iniciar contactos en frío.
-3. **El Factor Tiempo Domina la Venta:** La duración de la llamada (`duration`) es el predictor individual más fuerte. Si el operador telefónico logra romper la barrera de los primeros 2 minutos (`0-2 min`), la tasa de éxito escala de forma exponencial en los tramos de `5-10 min` y `10-20 min`.
+#### B. Análisis Univariado
+* **Variable Objetivo (`y`):** Evidencia un alto **desbalance de clases**. Del total de clientes contactados, únicamente el **11.3% suscribió el depósito a plazo fijo (`yes`)**, mientras que el **88.7% rechazó la propuesta (`no`)**. Este desbalance condiciona la interpretación de métricas simples de precisión en futuros modelos predictivos.
 
----
+* **Estructura Demográfica y Financiera:**
 
-## ⚙️ Preparación de Datos Final (Feature Engineering)
-Para dejar el dataset listo para el entrenamiento del modelo de Machine Learning, el cuaderno ejecuta automáticamente:
-* **Mapeo Binario:** Transformación de la variable objetivo `y` a formato matemático entero `(yes: 1, no: 0)`.
-* **One-Hot Encoding Masivo:** Codificación de variables de texto multi-estado (`job`, `education`, `marital`, `loan`, `housing`, `default`) aplicando `drop_first=True` para neutralizar la multicolinealidad.
-* **Separación de Características (`X`, `y`)** y exclusión de columnas de ruido (`id_`, coordenadas sanitizadas).
-* **Split Estratificado (80/20):** División del conjunto de datos mediante `train_test_split(stratify=y)`, lo que le garantiza al algoritmo que tanto la porción de entrenamiento como la de prueba preserven la proporción real del desbalanceo nativo del banco.
+  * **Edad (`age`):** Presenta una distribución asimétrica positiva con una mediana de ~40 años (rango intercuartílico entre 32 y 47 años). Los grupos mayoritarios corresponden a empleados en sectores administrativos (`admin.`), técnicos (`technician`) y mano de obra cualificada (`blue-collar`).
+
+  * **Ingresos y Carga Familiar (`Income`, `Kidhome`, `Teenhome`):** Los ingresos anuales presentan una dispersión considerable. La presencia de niños o adolescentes en el hogar condiciona fuertemente la capacidad de ahorro disponible para depósitos a plazo fijo.
+
+* **Entorno Macroeconómico:**
+
+  * La tasa Euribor a 3 meses (`euribor3m`) muestra una distribución bimodal marcada, reflejando ciclos económicos contrastantes: periodos de alta liquidez y bajas tasas de interés frente a fases de ajuste monetario con tasas elevadas.
+
+#### C. Análisis Bivariado (Relación con la Conversión `y`)
+
+* **Impacto del Historial Previo (`poutcome`):** Es la variable individual con mayor poder explicativo sobre la conversión.
+  * Los clientes cuyo contacto previo finalizó en éxito (`success`) alcanzaron una **tasa de conversión superior al 50-65%**.
+  * En contraste, los clientes sin historial previo (`nonexistent`) presentaron una tasa de conversión de apenas el **8.8%**.
+
+* **Efecto de la Antigüedad (`Customer_tenure_year`):** La propensión a contratar el depósito muestra un crecimiento sostenido en clientes de mayor antigüedad (fidelizados), donde el historial de confianza con el banco reduce la barrera de decisión.
+
+* **Sensibilidad Macroeconómica (`euribor3m`):** Se detectó una clara relación inversa entre la tasa Euribor y la conversión. Cuando el Euribor baja, la tasa de aceptación del depósito a plazo fijo aumenta sustancialmente, debido a la escasez de alternativas de inversión conservadoras con alto rendimiento en el mercado.
+
+* **Variables No Informativas:** Variables como el canal de contacto (`contact`) o el estado de endeudamiento personal aislado (`loan`) mostraron diferencias marginales en la tasa de conversión (~10.8% vs ~11.4%), comportándose como variables de bajo poder predictivo directo a nivel univariado.
+
+#### D. Análisis Multivariado y Evaluación de Correlaciones
+
+* **Evaluación de Multicolinealidad (Matriz de Pearson):**
+  * Se descubrió una severa redundancia lineal entre el bloque de variables macroeconómicas: `emp.var.rate`, `nr.employed`, `cons.price.idx` y `euribor3m`, con coeficientes de correlación entre $r = 0.77$ y $r = 0.91$.
+  * Mantener estas variables en simultáneo introduciría inestabilidad en modelos explicativos. Por esta razón, se determinó conservar únicamente **`euribor3m`** como la variable representativa del estado macroeconómico.
+
+* **Correlación Temporal:** La variable `contact_year` presentó una fuerte dependencia matemática con `Customer_tenure_year` ($r = 0.81$). Se optó por seleccionar `Customer_tenure_year` al aportar valor de negocio real sobre la lealtad del cliente.
+
+* **Interacción Ocupación x Resultado Previo (`job` x `poutcome`):** La combinación multivariada confirma que, sin importar el sector profesional del cliente (incluso en grupos con baja conversión base como `blue-collar`), haber tenido un resultado previo `success` multiplica por más de 5 veces la probabilidad de conversión final.
+
+## Visualización de los Datos (Reporte Gráfico)
+
+### A. Variables de Alto Poder Predictivo (Análisis de Conversión)
+* Resultado de Campaña Previa (poutcome): Es la variable categórica más discriminante. Los clientes cuya campaña previa culminó en éxito (success) registran tasas de conversión superiores al 50%, frente a menos del 10% en clientes sin contacto previo (nonexistent).
+* Indicador Macroeconómico (euribor3m): Muestra una marcada relación inversa con la conversión; cuando las tasas bajan (nivel Bajo), la propensión a contratar el depósito a plazo se incrementa significativamente.
+📸 [PEGAR AQUÍ IMAGEN 1: HEATMAP DE INTERACCIÓN JOB VS POUTCOME]![Job vs Poutcome](ruta/a/tu/heatmap_job_poutcome.png)
+📸 [PEGAR AQUÍ IMAGEN 2: HEATMAP TENURE VS POUTCOME]![Tenure vs Poutcome](ruta/a/tu/heatmap_tenure_poutcome.png)
+
+### B. Variables No Informativas (Comportamiento Plano)
+* Días transcurridos (pdays): La gran mayoría de las observaciones registran el valor por defecto 999 (cliente no contactado previamente), por lo que no aporta variabilidad explicativa directa en forma continua sin una transformación previa a categoría binaria.
+* Préstamo Personal Aislado (loan): La tasa de conversión entre clientes con o sin préstamo personal es sumamente homogénea (~10.8% vs ~11.4%), comportándose casi de manera plana a nivel univariado.
+
+### C. Ruido Espacial (Distribución Uniforme Sintética)
+
+* **Detección de Coordenadas Artificiales (Ruido Puro):** Al corregir los decimales de `latitude` y `longitude`, el análisis bivariado demostró que formaban una dispersión uniforme similar al confeti, donde los casos de éxito y rechazo se mezclan de forma homogénea en todo el plano. Al concluir que eran datos sintéticos no informativos, **fueron excluidos del modelo** para optimizar la eficiencia algorítmica.
+![Grafico de dispersion de Lalitud y Longitud](images/distribucion_geografica.png)
+
+* **Indicadores con alta correlación ($|r| > 0.7$):** Al analizar la matriz de correlación de Pearson, se detectó multicolinealidad severa entre emp.var.rate, nr.employed, cons.price.idx y euribor3m. Mantener todas estas variables macroeconómicas en simultáneo introduce redundancia y distorsión (ruido) en los coeficientes explicativos.
+📸 [PEGAR AQUÍ IMAGEN 3: MATRIZ DE CORRELACIÓN DE PEARSON]![Matriz de Correlación](ruta/a/tu/heatmap_correlacion.png)
+📸 [PEGAR AQUÍ IMAGEN 4: HEATMAP LOAN VS HOUSING]![Loan vs Housing](ruta/a/tu/heatmap_loan_housing.png)
+
+## Principales Hallazgos y Conclusiones de Negocio
+
+1. **Priorización por Inercia Positiva:** El historial de campañas pasadas (`poutcome = success`) es el predictor más rentable. Contactar primero a clientes con antecedentes positivos optimiza el uso del Call Center y eleva la tasa global de conversión con menor volumen de llamadas.
+
+2. **Aprovechamiento de la Ventana Macroeconómica:** La receptividad hacia depósitos a plazo aumenta sustancialmente en entornos de tasas de interés bajas (`euribor3m` en nivel Bajo). La fuerza de ventas debe intensificar su esfuerzo comercial cuando el contexto financiero favorezca el refugio en tasa fija.
+
+3. **Estrategia por Segmento Socioeconómico:** Jubilados y estudiantes registran la mayor tasa de conversión relativa. Se recomienda diseñar campañas con ofertas customizadas para estos segmentos en lugar de abordar de forma masiva e indiferenciada a perfiles corporativos o administrativos.
+
+4. **Fijar el Límite de Fatiga Comercial:** El análisis univariado y bivariado demostró que la tasa de conversión se desploma por completo a partir del 3.º o 4.º contacto telefónico durante la misma campaña. El banco gasta miles de recursos operativos persiguiendo registros de 7 a 56 llamadas de forma inútil. Se recomienda establecer políticas rígidas de "fatiga de contacto" a un máximo de 3 llamadas por mes.
+
+5. **Invertir en la Lealtad Comercial:** El grupo de clientes con historial en campañas previas (`previous > 0`) representa una pequeña minoría en el dataset, pero su probabilidad de conversión duplica y triplica a la de los clientes nuevos. Vale más la pena mantener activa una relación financiera que iniciar contactos en frío.
+
+6. **El Factor Tiempo Domina la Venta:** La duración de la llamada (`duration`) es el predictor individual más fuerte. Si el operador telefónico logra romper la barrera de los primeros 2 minutos (`0-2 min`), la tasa de éxito escala de forma exponencial en los tramos de `5-10 min` y `10-20 min`.
+
+## Preparación de Datos Final (Feature Engineering)
+
+De cara a la posterior etapa de modelado predictivo, se tomaron las siguientes decisiones de preparación e ingeniería de variables:
+
+### Variables Seleccionadas para el Modelo:
+- `poutcome`: Principal predictor de comportamiento histórico.
+- `euribor3m`: Mantenida como la variable sintética representativa de todo el bloque macroeconómico.
+- `job y age_group`: Variables clave para la segmentación demográfica.
+- `Customer_tenure_year`: Refleja la antigüedad y lealtad del cliente.
+- `loan` y `housing`: Utilizadas en combinación para medir la carga de endeudamiento y compromiso financiero.
+
+### Variables Excluidas por Multicolinealidad ($|r| > 0.7$):
+- `emp.var.rate, nr.employed` y `cons.price.idx`: Excluidas debido a su alta correlación lineal con `euribor3m` ($0.77 \le r \le 0.91$), evitando problemas de multicolinealidad.
+- `contact_year`: Eliminada por presentar dependencia matemática directa ($r = 0.81$) con la antigüedad del cliente (`Customer_tenure_year`).
+
+### Estrategias Recomendadas para Modelado:
+- Aplicar One-Hot Encoding a variables categóricas (`job`, `marital`, `poutcome`).
+- Tratar el desbalance de la variable respuesta (`y`) utilizando técnicas de remuestreo (SMOTE) o ajuste de pesos en los algoritmos (`class_weight='balanced'`).
+

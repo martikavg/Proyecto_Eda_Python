@@ -175,7 +175,7 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 #### B. Análisis Univariado
 * **Variable Objetivo (`y`):** Evidencia un alto **desbalance de clases**. Del total de clientes contactados, únicamente el **11.3% suscribió el depósito a plazo fijo (`yes`)**, mientras que el **88.7% rechazó la propuesta (`no`)**. Este desbalance condiciona la interpretación de métricas simples de precisión en futuros modelos predictivos.
 
-📸 ![Grafico Estadistico de la edad](images/distribucion_target.png)
+📸 ![Grafico Distribucion de Variable Objetivo](images/distribucion_target.png)
 
 * **Estructura Demográfica y Financiera:**
 

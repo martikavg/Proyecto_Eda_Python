@@ -258,7 +258,7 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 
 6. **El Factor Tiempo Domina la Venta:** La duración de la llamada (`duration`) es el predictor individual más fuerte. Si el operador telefónico logra romper la barrera de los primeros 2 minutos (`0-2 min`), la tasa de éxito escala de forma exponencial en los tramos de `5-10 min` y `10-20 min`.
 
-## Preparación de Datos Final (Feature Engineering)
+## ⚙️Preparación de Datos Final (Feature Engineering)
 
 De cara a la posterior etapa de modelado predictivo, se tomaron las siguientes decisiones de preparación e ingeniería de variables:
 
@@ -277,6 +277,6 @@ De cara a la posterior etapa de modelado predictivo, se tomaron las siguientes d
 - Aplicar One-Hot Encoding a variables categóricas (`job`, `marital`, `poutcome`).
 - Tratar el desbalance de la variable respuesta (`y`) utilizando técnicas de remuestreo (SMOTE) o ajuste de pesos en los algoritmos (`class_weight='balanced'`).
 
-## 🖋️8. Autores
+## 🖋️Autores
 •	Martha Vergara
 •	https://github.com/martikavg/Proyecto_Eda_Python.git

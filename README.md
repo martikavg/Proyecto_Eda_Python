@@ -74,10 +74,20 @@ PROYECTO_EDA_PYTHON/
 │   ├── processed/
 │   └── raw/
 ├── images/                   
-│   ├── 01_matriz_correlacion.png
-│   ├── 02_job_poutcome.png
-│   ├── 03_tenure_poutcome.png
-│   └── 04_loan_housing.png
+│   ├── distribucion_geografica.png
+│   ├── distribucion_job.png
+│   ├── distribucion_target.png
+│   └── estadistico_age.png
+│   ├── estadistico_euribor3m.png
+│   ├── estadistico_Income.png
+│   ├── interaccion_job_poutcome.png
+│   └── matriz_pearson.png
+│   ├── target_contact.png
+│   ├── target_Customer_tenure_year.png
+│   ├── target_euribor3m.png
+│   └── target_loan.png
+│   ├── target_pdays.png
+│   └── target_poutcome.png
 ├── notebooks/
 │   ├── 01_limpieza_y_transformacion.ipynb
 │   └── 02_analisis_exploratorio.ipynb
@@ -158,7 +168,7 @@ Se crearon funciones modularizadas en `src/utils.py` para automatizar agrupamien
 
 ### 02: Análisis Exploratorio 
 
-#### A. Estadística de los Atributos
+### A. Estadística de los Atributos
 Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente el comportamiento de las variables numéricas frente al éxito de la campaña (`y`):
 
 | Variable / Atributo | Promedio en rechazos (`y = no`) | Promedio en éxito (`y = yes`) | Tipo de Distribución e Impacto |
@@ -172,7 +182,8 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 | **`Kidhome` / `Teenhome`** (Hijos) | 1 niños | 1 niños | **Comportamiento plano.** Tasas estáticas de conversión en el ~11% en todos los tramos; no aportan valor discriminatorio. |
 | **`NumWebVisitsMonth`** (Visitas) | 17 visitas | 17 visitas | **Variable no informativa.** La interacción web mensual no altera el comportamiento ante llamadas tradicionales. |
 
-#### B. Análisis Univariado
+### B. Análisis Univariado
+
 * **Variable Objetivo (`y`):** Evidencia un alto **desbalance de clases**. Del total de clientes contactados, únicamente el **11.3% suscribió el depósito a plazo fijo (`yes`)**, mientras que el **88.7% rechazó la propuesta (`no`)**. Este desbalance condiciona la interpretación de métricas simples de precisión en futuros modelos predictivos.
 
 📸 ![Grafico Distribucion de Variable Objetivo](images/distribucion_target.png)
@@ -205,23 +216,25 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 
 📸 ![Grafico Impacto del Historial Previo](images/target_poutcome.png)
 
-* **Efecto de la Antigüedad (`Customer_tenure_year`):** La propensión a contratar el depósito muestra un crecimiento sostenido en clientes de mayor antigüedad (fidelizados), donde el historial de confianza con el banco reduce la barrera de decisión.
+* **Efecto de la Antigüedad (`Customer_tenure_year`):** Se detectó una fuerte relación inversa entre la antigüedad del cliente y la tasa de conversión. Los clientes nuevos (antigüedad de 0 a 1 año) presentan las tasas de suscripción más altas del estudio (~20%), mientras que los clientes históricos y fidelizados (antigüedad mayor a 5 años) muestran una marcada resistencia a la campaña, cayendo a valores mínimos de 4.4%. Esto sugiere que las campañas telefónicas del banco tienen un impacto mucho más efectivo como estrategia de conversión inmediata de nuevos registros que como herramienta de retención sobre carteras antiguas pasivas.
 
 📸 ![Grafico Efecto de la Antigüedad](images/target_Customer_tenure_year.png)
 
-* **Sensibilidad Macroeconómica (`euribor3m`):** Se detectó una clara relación inversa entre la tasa Euribor y la conversión. Cuando el Euribor baja, la tasa de aceptación del depósito a plazo fijo aumenta sustancialmente, debido a la escasez de alternativas de inversión conservadoras con alto rendimiento en el mercado.
+* **Sensibilidad Macroeconómica (`euribor3m`):** El análisis estadístico bivariado mediante gráficos de caja confirmó la existencia de una fuerte relación inversa entre la tasa Euribor a 3 meses y el éxito de la campaña. Cuando el mercado opera en un entorno de tasas elevadas (mediana de ~4.8% en la categoría no), la propensión al rechazo es casi absoluta. Por el contrario, la mediana del grupo que suscribió el depósito (yes) se posiciona drásticamente más abajo, en torno al 1.4%. Este comportamiento valida la hipótesis de negocio: ante un escenario macroeconómico de tasas deprimidas, los clientes experimentan una escasez de alternativas de inversión conservadoras de alto rendimiento, encontrando en el plazo fijo del banco un refugio financiero seguro y atractivo.
 
 📸 ![Grafico Sensibilidad euribor](images/target_euribor3m.png)
 
+* **Eficiencia del Canal de Comunicación (`contact`):** El análisis bivariado desmitificó la idea de que el medio de contacto fuera irrelevante, demostrando un impacto drástico en la tasa de conversión. Las campañas dirigidas a teléfonos celulares (cellular) reportan una tasa de aceptación del 14.7%, superando por casi el triple a los contactos realizados mediante telefonía fija tradicional (telephone), los cuales caen a un mínimo del 5.2%. Este hallazgo provee un valor predictivo directo fundamental y sugiere una optimización operativa inmediata: reorientar el presupuesto y los esfuerzos de marcado telefónico prioritariamente hacia terminales móviles para maximizar el retorno de la inversión.
+
+📸 ![Grafico Canal de Contacto](images/target_contact.png)
+
 * **Variables No Informativas:** 
 
-  * Variables como el canal de contacto (`contact`) o el estado de endeudamiento personal aislado (`loan`) mostraron diferencias marginales en la tasa de conversión (~10.8% vs ~11.4%), comportándose como variables de bajo poder predictivo directo a nivel univariado.
+  * **Estado de Endeudamiento Aislado (`loan`):** El análisis bivariado demostró que la variable de préstamo personal se comporta de forma homogénea y plana, operando como un atributo de nulo poder predictivo directo. Los clientes que no poseen préstamos presentan una tasa de conversión del 11.3%, un valor casi idéntico al de los clientes que sí registran deudas (10.8%) o cuyos datos son desconocidos (11.1%). Esta diferencia marginal del 0.5% confirma que el endeudamiento personal, evaluado de forma univariada, no altera la receptividad hacia el producto, sirviendo como un claro indicador de ruido estadístico que el modelo predictivo tenderá a ignorar en sus particiones principales.
 
-  📸 ![Grafico Canal de Contacto](images/target_contact.png)
+    📸 ![Grafico Prestamo personal](images/target_loan.png)
 
-  📸 ![Grafico Prestamo personal](images/target_loan.png)
-
-  * Días transcurridos (`pdays`): La gran mayoría de las observaciones registran el valor por defecto 999 (cliente no contactado previamente), por lo que no aporta variabilidad explicativa directa en forma continua sin una transformación previa a categoría binaria.
+  * **Días transcurridos desde el último contacto (`pdays`):** El análisis bivariado mediante barras apiladas al 100% demostró que la variable cruda carecía de variabilidad explicativa continua debido a la concentración masiva del marcador por defecto (clientes nunca contactados), cuya tasa de éxito base es de apenas un 9.2%. Sin embargo, la segmentación categórica independiente reveló un patrón crítico de conversión: los clientes re-contactados en una ventana menor a una semana (0 a 7 días) disparan su tasa de suscripción por encima del 66%, sufriendo una posterior degradación al 57.5% cuando el contacto supera los 7 días. Este comportamiento no lineal valida técnicamente la transformación a categorías lógicas y la codificación de un flag de historial, aportando una de las fronteras de decisión más potentes para el modelo predictivo.
 
   📸 ![Grafico Dias transcurridos](images/target_pdays.png)
 
@@ -240,9 +253,9 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 
 * **Correlación Temporal:** La variable `contact_year` presentó una fuerte dependencia matemática con `Customer_tenure_year` ($r = 0.81$). Se optó por seleccionar `Customer_tenure_year` al aportar valor de negocio real sobre la lealtad del cliente.
 
-* **Interacción Ocupación x Resultado Previo (`job` x `poutcome`):** La combinación multivariada confirma que, sin importar el sector profesional del cliente (incluso en grupos con baja conversión base como `blue-collar`), haber tenido un resultado previo `success` multiplica por más de 5 veces la probabilidad de conversión final.
+* **Interacción Multivariada de Perfil Laboral e Historial Comercial (`job` x `poutcome`):** El mapa de calor multivariado reveló que el historial de éxito comercial previo (success en poutcome) actúa como el vector de conversión más potente del negocio, neutralizando las barreras de fricción nativas de cada profesión. Sectores históricamente apáticos en frío (nonexistent), como los trabajadores de cuello azul (blue-collar), sufren un incremento drástico en su tasa de suscripción, escalando del 6.2% al 48.8% (un aumento de casi 8 veces) si registran un hito positivo anterior. Asimismo, perfiles de alta liquidez o disponibilidad temporal, como jubilados (retired) y estudiantes (student), exhiben una resiliencia única al mantener tasas de conversión superiores al 26% incluso tras un contacto fallido (failure), consolidando esta matriz de interacción como una regla de segmentación prioritaria para el modelo predictivo.
 
-📸 ![Grafico Interaccion Ocupacion y resultado previo](images/interaccion_job_poutcome.png)
+📸 ![Grafico Interaccion Perfil Laboral e Historial Comercial](images/interaccion_job_poutcome.png)
 
 ## 💡Principales Hallazgos y Conclusiones de Negocio
 

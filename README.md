@@ -13,25 +13,20 @@ Las campañas de marketing directo basadas en llamadas telefónicas generan un a
 ### Técnicas y enfoques utilizados
 * **Integración y Limpieza de Datos:** Unificación de datasets multifuente (`.csv` y `.xlsx` multihoja), tratamiento de valores ausentes (`unknown`/`NaN`), homologación de tipos de datos e imputación basada en la lógica de negocio.
 * **Análisis Estadístico Descriptivo:** Univariado, bivariado y multivariado mediante medidas de tendencia central, dispersión, frecuencias relativas y tasas de conversión.
-* **Visualización de Datos:** Generación de histogramas, diagramas de caja (Boxplots), gráficos de barras agrupados y mapas de calor (Heatmaps) con Seaborn y Matplotlib.
+* **Visualización de Datos:** Generación de histogramas, diagramas de caja (Boxplots), gráficos de barras agrupados, gráficos de barras apilados y mapas de calor (Heatmaps) con Seaborn y Matplotlib.
 * **Evaluación de Colinealidad:** Análisis de correlación de Pearson con matriz triangular para detectar redundancias entre variables numéricas.
 * **Feature Engineering Inicial:** Creación de variables sintéticas y derivadas (`Customer_tenure_year`, `age_group`, `euribor_nivel`).
 
 ## 📖 Diccionario de Datos del Dataset Procesado (bank_marketing_cleaned.csv)
 
 * **Variables derivadas de date** (Fecha de la llamada comercial):
-
-`contact_month (int64)`: Representa el mes del año (valores numéricos del 1 al 12) en el que se realizó la llamada o contacto comercial, extraído mediante el componente mensual de la variable **date**.
-
-`contact_year (int64)`: Corresponde al año exacto de la ejecución de la campaña de contacto, desglosado desde la variable original **date**.
+  - `contact_month`: Representa el mes del año (valores numéricos del 1 al 12) en el que se realizó la llamada o contacto comercial, extraído mediante el componente mensual de la variable **date**.
+  - `contact_year`: Corresponde al año exacto de la ejecución de la campaña de contacto, desglosado desde la variable original **date**.
 
 * **Variables derivadas de Dt_Customer** (Fecha de registro/alta del cliente):
-
-`Customer_year (int64)`: Indica el año de vinculación original del cliente con la institución bancaria, obtenido a partir del campo **Dt_Customer**.
-
-`Customer_month (int64)`: Identifica el mes (1 al 12) en el que el cliente formalizó su alta en la entidad, derivado de **Dt_Customer**.
-
-`Customer_tenure_year (int64)`: Mide la antigüedad del cliente expresada en años. Se calcula como la diferencia temporal transcurrida entre la fecha de alta original del cliente **(Dt_Customer)** y la fecha en que fue contactado en la campaña actual **(date)**.
+  - `Customer_year`: Indica el año de vinculación original del cliente con la institución bancaria, obtenido a partir del campo **Dt_Customer**.
+  - `Customer_month`: Identifica el mes (1 al 12) en el que el cliente formalizó su alta en la entidad, derivado de **Dt_Customer**.
+  - `Customer_tenure_year`: Mide la antigüedad del cliente expresada en años. Se calcula como la diferencia temporal transcurrida entre la fecha de alta original del cliente **(Dt_Customer)** y la fecha en que fue contactado en la campaña actual **(date)**.
 
 | Variable | Tipo | Descripción / Origen |
 | :--- | :--- | :--- |
@@ -57,7 +52,7 @@ Las campañas de marketing directo basadas en llamadas telefónicas generan un a
 | `date` | `str` | La fecha en la que se realizó la interacción con el cliente (`YYYY-MM-DD`). |
 | `latitude` | `float64` | Coordenada geográfica de latitud asociada al cliente. |
 | `longitude` | `float64` | Coordenada geográfica de longitud asociada al cliente. |
-| `id_` | `str` | Clave primaria / identificador único del cliente. |
+| `id_` | `str` | Identificador único del cliente. |
 | `Income` | `int64` | Ingreso anual del cliente en términos monetarios. |
 | `Kidhome` | `int64` | Número de niños presentes en el hogar del cliente. |
 | `Teenhome` | `int64` | Número de adolescentes presentes en el hogar del cliente. |
@@ -163,7 +158,7 @@ Se crearon funciones modularizadas en `src/utils.py` para automatizar agrupamien
 
 ### 02: Análisis Exploratorio 
 
-### A. Estadística de los Atributos
+#### A. Estadística de los Atributos
 Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente el comportamiento de las variables numéricas frente al éxito de la campaña (`y`):
 
 | Variable / Atributo | Promedio en rechazos (`y = no`) | Promedio en éxito (`y = yes`) | Tipo de Distribución e Impacto |
@@ -182,25 +177,44 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 
 * **Estructura Demográfica y Financiera:**
 
-  * **Edad (`age`):** Presenta una distribución asimétrica positiva con una mediana de ~40 años (rango intercuartílico entre 32 y 47 años). Los grupos mayoritarios corresponden a empleados en sectores administrativos (`admin.`), técnicos (`technician`) y mano de obra cualificada (`blue-collar`).
+  * **Edad (`age`):** Presenta una distribución asimétrica positiva con una mediana de ~40 años (rango intercuartílico entre 32 y 47 años).
+  📸 ![Grafico Estadistico de la edad](images/estadistico_age.png)
+  
+  * **Ocupación (`job`):** Los grupos mayoritarios corresponden a empleados en sectores administrativos (`admin.`), técnicos (`technician`) y mano de obra cualificada (`blue-collar`).
+  📸 ![Grafico de Distribucion de la ocupacion](images/distribucion_job.png)
 
   * **Ingresos y Carga Familiar (`Income`, `Kidhome`, `Teenhome`):** Los ingresos anuales presentan una dispersión considerable. La presencia de niños o adolescentes en el hogar condiciona fuertemente la capacidad de ahorro disponible para depósitos a plazo fijo.
+  📸 ![Grafico Estadistico de los ingresos](images/estadistico_Income.png)
 
 * **Entorno Macroeconómico:**
 
   * La tasa Euribor a 3 meses (`euribor3m`) muestra una distribución bimodal marcada, reflejando ciclos económicos contrastantes: periodos de alta liquidez y bajas tasas de interés frente a fases de ajuste monetario con tasas elevadas.
+  📸 ![Grafico Estadistico de la tasa Euribor](images/estadistico_euribor3m.png)
 
 #### C. Análisis Bivariado (Relación con la Conversión `y`)
 
 * **Impacto del Historial Previo (`poutcome`):** Es la variable individual con mayor poder explicativo sobre la conversión.
-  * Los clientes cuyo contacto previo finalizó en éxito (`success`) alcanzaron una **tasa de conversión superior al 50-65%**.
+  * Los clientes cuyo contacto previo finalizó en éxito (`success`) alcanzaron una **tasa de conversión superior al 60%**.
   * En contraste, los clientes sin historial previo (`nonexistent`) presentaron una tasa de conversión de apenas el **8.8%**.
+📸 ![Grafico Impacto del Historial Previo](images/target_poutcome.png)
 
 * **Efecto de la Antigüedad (`Customer_tenure_year`):** La propensión a contratar el depósito muestra un crecimiento sostenido en clientes de mayor antigüedad (fidelizados), donde el historial de confianza con el banco reduce la barrera de decisión.
+📸 ![Grafico Efecto de la Antigüedad](images/target_Customer_tenure_year.png)
 
 * **Sensibilidad Macroeconómica (`euribor3m`):** Se detectó una clara relación inversa entre la tasa Euribor y la conversión. Cuando el Euribor baja, la tasa de aceptación del depósito a plazo fijo aumenta sustancialmente, debido a la escasez de alternativas de inversión conservadoras con alto rendimiento en el mercado.
+📸 ![Grafico Sensibilidad euribor](images/target_euribor3m.png)
 
-* **Variables No Informativas:** Variables como el canal de contacto (`contact`) o el estado de endeudamiento personal aislado (`loan`) mostraron diferencias marginales en la tasa de conversión (~10.8% vs ~11.4%), comportándose como variables de bajo poder predictivo directo a nivel univariado.
+* **Variables No Informativas:** 
+
+  * Variables como el canal de contacto (`contact`) o el estado de endeudamiento personal aislado (`loan`) mostraron diferencias marginales en la tasa de conversión (~10.8% vs ~11.4%), comportándose como variables de bajo poder predictivo directo a nivel univariado.
+  📸 ![Grafico Dias transcurridos](images/target_pdays.png)
+
+  * Días transcurridos (`pdays`): La gran mayoría de las observaciones registran el valor por defecto 999 (cliente no contactado previamente), por lo que no aporta variabilidad explicativa directa en forma continua sin una transformación previa a categoría binaria.
+  📸 ![Grafico Dias transcurridos](images/target_pdays.png)
+
+
+* **Detección de Coordenadas Artificiales (Ruido Puro):** Al corregir los decimales de `latitude` y `longitude`, el análisis bivariado demostró que formaban una dispersión uniforme similar al confeti, donde los casos de éxito y rechazo se mezclan de forma homogénea en todo el plano. Al concluir que eran datos sintéticos no informativos, **fueron excluidos del modelo** para optimizar la eficiencia algorítmica.
+📸 ![Grafico de dispersion de Lalitud y Longitud](images/distribucion_geografica.png)
 
 #### D. Análisis Multivariado y Evaluación de Correlaciones
 
@@ -212,28 +226,7 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 
 * **Interacción Ocupación x Resultado Previo (`job` x `poutcome`):** La combinación multivariada confirma que, sin importar el sector profesional del cliente (incluso en grupos con baja conversión base como `blue-collar`), haber tenido un resultado previo `success` multiplica por más de 5 veces la probabilidad de conversión final.
 
-## Visualización de los Datos (Reporte Gráfico)
-
-### A. Variables de Alto Poder Predictivo (Análisis de Conversión)
-* Resultado de Campaña Previa (poutcome): Es la variable categórica más discriminante. Los clientes cuya campaña previa culminó en éxito (success) registran tasas de conversión superiores al 50%, frente a menos del 10% en clientes sin contacto previo (nonexistent).
-* Indicador Macroeconómico (euribor3m): Muestra una marcada relación inversa con la conversión; cuando las tasas bajan (nivel Bajo), la propensión a contratar el depósito a plazo se incrementa significativamente.
-📸 [PEGAR AQUÍ IMAGEN 1: HEATMAP DE INTERACCIÓN JOB VS POUTCOME]![Job vs Poutcome](ruta/a/tu/heatmap_job_poutcome.png)
-📸 [PEGAR AQUÍ IMAGEN 2: HEATMAP TENURE VS POUTCOME]![Tenure vs Poutcome](ruta/a/tu/heatmap_tenure_poutcome.png)
-
-### B. Variables No Informativas (Comportamiento Plano)
-* Días transcurridos (pdays): La gran mayoría de las observaciones registran el valor por defecto 999 (cliente no contactado previamente), por lo que no aporta variabilidad explicativa directa en forma continua sin una transformación previa a categoría binaria.
-* Préstamo Personal Aislado (loan): La tasa de conversión entre clientes con o sin préstamo personal es sumamente homogénea (~10.8% vs ~11.4%), comportándose casi de manera plana a nivel univariado.
-
-### C. Ruido Espacial (Distribución Uniforme Sintética)
-
-* **Detección de Coordenadas Artificiales (Ruido Puro):** Al corregir los decimales de `latitude` y `longitude`, el análisis bivariado demostró que formaban una dispersión uniforme similar al confeti, donde los casos de éxito y rechazo se mezclan de forma homogénea en todo el plano. Al concluir que eran datos sintéticos no informativos, **fueron excluidos del modelo** para optimizar la eficiencia algorítmica.
-![Grafico de dispersion de Lalitud y Longitud](images/distribucion_geografica.png)
-
-* **Indicadores con alta correlación ($|r| > 0.7$):** Al analizar la matriz de correlación de Pearson, se detectó multicolinealidad severa entre emp.var.rate, nr.employed, cons.price.idx y euribor3m. Mantener todas estas variables macroeconómicas en simultáneo introduce redundancia y distorsión (ruido) en los coeficientes explicativos.
-📸 [PEGAR AQUÍ IMAGEN 3: MATRIZ DE CORRELACIÓN DE PEARSON]![Matriz de Correlación](ruta/a/tu/heatmap_correlacion.png)
-📸 [PEGAR AQUÍ IMAGEN 4: HEATMAP LOAN VS HOUSING]![Loan vs Housing](ruta/a/tu/heatmap_loan_housing.png)
-
-## Principales Hallazgos y Conclusiones de Negocio
+## 💡Principales Hallazgos y Conclusiones de Negocio
 
 1. **Priorización por Inercia Positiva:** El historial de campañas pasadas (`poutcome = success`) es el predictor más rentable. Contactar primero a clientes con antecedentes positivos optimiza el uso del Call Center y eleva la tasa global de conversión con menor volumen de llamadas.
 

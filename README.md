@@ -175,20 +175,26 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 #### B. Análisis Univariado
 * **Variable Objetivo (`y`):** Evidencia un alto **desbalance de clases**. Del total de clientes contactados, únicamente el **11.3% suscribió el depósito a plazo fijo (`yes`)**, mientras que el **88.7% rechazó la propuesta (`no`)**. Este desbalance condiciona la interpretación de métricas simples de precisión en futuros modelos predictivos.
 
+📸 ![Grafico Estadistico de la edad](images/distribucion_target.png)
+
 * **Estructura Demográfica y Financiera:**
 
   * **Edad (`age`):** Presenta una distribución asimétrica positiva con una mediana de ~40 años (rango intercuartílico entre 32 y 47 años).
+
   📸 ![Grafico Estadistico de la edad](images/estadistico_age.png)
   
   * **Ocupación (`job`):** Los grupos mayoritarios corresponden a empleados en sectores administrativos (`admin.`), técnicos (`technician`) y mano de obra cualificada (`blue-collar`).
+
   📸 ![Grafico de Distribucion de la ocupacion](images/distribucion_job.png)
 
   * **Ingresos y Carga Familiar (`Income`, `Kidhome`, `Teenhome`):** Los ingresos anuales presentan una dispersión considerable. La presencia de niños o adolescentes en el hogar condiciona fuertemente la capacidad de ahorro disponible para depósitos a plazo fijo.
+
   📸 ![Grafico Estadistico de los ingresos](images/estadistico_Income.png)
 
 * **Entorno Macroeconómico:**
 
   * La tasa Euribor a 3 meses (`euribor3m`) muestra una distribución bimodal marcada, reflejando ciclos económicos contrastantes: periodos de alta liquidez y bajas tasas de interés frente a fases de ajuste monetario con tasas elevadas.
+
   📸 ![Grafico Estadistico de la tasa Euribor](images/estadistico_euribor3m.png)
 
 #### C. Análisis Bivariado (Relación con la Conversión `y`)
@@ -196,25 +202,33 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
 * **Impacto del Historial Previo (`poutcome`):** Es la variable individual con mayor poder explicativo sobre la conversión.
   * Los clientes cuyo contacto previo finalizó en éxito (`success`) alcanzaron una **tasa de conversión superior al 60%**.
   * En contraste, los clientes sin historial previo (`nonexistent`) presentaron una tasa de conversión de apenas el **8.8%**.
+
 📸 ![Grafico Impacto del Historial Previo](images/target_poutcome.png)
 
 * **Efecto de la Antigüedad (`Customer_tenure_year`):** La propensión a contratar el depósito muestra un crecimiento sostenido en clientes de mayor antigüedad (fidelizados), donde el historial de confianza con el banco reduce la barrera de decisión.
+
 📸 ![Grafico Efecto de la Antigüedad](images/target_Customer_tenure_year.png)
 
 * **Sensibilidad Macroeconómica (`euribor3m`):** Se detectó una clara relación inversa entre la tasa Euribor y la conversión. Cuando el Euribor baja, la tasa de aceptación del depósito a plazo fijo aumenta sustancialmente, debido a la escasez de alternativas de inversión conservadoras con alto rendimiento en el mercado.
+
 📸 ![Grafico Sensibilidad euribor](images/target_euribor3m.png)
 
 * **Variables No Informativas:** 
 
   * Variables como el canal de contacto (`contact`) o el estado de endeudamiento personal aislado (`loan`) mostraron diferencias marginales en la tasa de conversión (~10.8% vs ~11.4%), comportándose como variables de bajo poder predictivo directo a nivel univariado.
-  📸 ![Grafico Dias transcurridos](images/target_pdays.png)
+
+  📸 ![Grafico Canal de Contacto](images/target_contact.png)
+
+  📸 ![Grafico Prestamo personal](images/target_loan.png)
 
   * Días transcurridos (`pdays`): La gran mayoría de las observaciones registran el valor por defecto 999 (cliente no contactado previamente), por lo que no aporta variabilidad explicativa directa en forma continua sin una transformación previa a categoría binaria.
+
   📸 ![Grafico Dias transcurridos](images/target_pdays.png)
 
 
 * **Detección de Coordenadas Artificiales (Ruido Puro):** Al corregir los decimales de `latitude` y `longitude`, el análisis bivariado demostró que formaban una dispersión uniforme similar al confeti, donde los casos de éxito y rechazo se mezclan de forma homogénea en todo el plano. Al concluir que eran datos sintéticos no informativos, **fueron excluidos del modelo** para optimizar la eficiencia algorítmica.
-📸 ![Grafico de dispersion de Lalitud y Longitud](images/distribucion_geografica.png)
+
+📸 ![Grafico de dispersion de Latitud y Longitud](images/distribucion_geografica.png)
 
 #### D. Análisis Multivariado y Evaluación de Correlaciones
 
@@ -222,9 +236,13 @@ Ejecutando agregaciones eficientes con Pandas se caracterizó estadísticamente 
   * Se descubrió una severa redundancia lineal entre el bloque de variables macroeconómicas: `emp.var.rate`, `nr.employed`, `cons.price.idx` y `euribor3m`, con coeficientes de correlación entre $r = 0.77$ y $r = 0.91$.
   * Mantener estas variables en simultáneo introduciría inestabilidad en modelos explicativos. Por esta razón, se determinó conservar únicamente **`euribor3m`** como la variable representativa del estado macroeconómico.
 
+📸 ![Grafico Matriz de Pearson](images/matriz_pearson.png)
+
 * **Correlación Temporal:** La variable `contact_year` presentó una fuerte dependencia matemática con `Customer_tenure_year` ($r = 0.81$). Se optó por seleccionar `Customer_tenure_year` al aportar valor de negocio real sobre la lealtad del cliente.
 
 * **Interacción Ocupación x Resultado Previo (`job` x `poutcome`):** La combinación multivariada confirma que, sin importar el sector profesional del cliente (incluso en grupos con baja conversión base como `blue-collar`), haber tenido un resultado previo `success` multiplica por más de 5 veces la probabilidad de conversión final.
+
+📸 ![Grafico Interaccion Ocupacion y resultado previo](images/interaccion_job_poutcome.png)
 
 ## 💡Principales Hallazgos y Conclusiones de Negocio
 
@@ -259,3 +277,6 @@ De cara a la posterior etapa de modelado predictivo, se tomaron las siguientes d
 - Aplicar One-Hot Encoding a variables categóricas (`job`, `marital`, `poutcome`).
 - Tratar el desbalance de la variable respuesta (`y`) utilizando técnicas de remuestreo (SMOTE) o ajuste de pesos en los algoritmos (`class_weight='balanced'`).
 
+## 🖋️8. Autores
+•	Martha Vergara
+•	https://github.com/martikavg/Proyecto_Eda_Python.git

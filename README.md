@@ -291,5 +291,7 @@ De cara a la posterior etapa de modelado predictivo, se tomaron las siguientes d
 - Tratar el desbalance de la variable respuesta (`y`) utilizando técnicas de remuestreo (SMOTE) o ajuste de pesos en los algoritmos (`class_weight='balanced'`).
 
 ## 🖋️Autores
+
 •	Martha Vergara
+
 •	https://github.com/martikavg/Proyecto_Eda_Python.git
